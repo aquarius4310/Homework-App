@@ -23,6 +23,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
 .card>h2{font-size:15px;margin:0;padding:10px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
 .card>h2 .n{font:500 12px system-ui,sans-serif;color:var(--mute)}
+.card>h2 .right{display:flex;align-items:center;gap:10px}
+.bell{display:flex;align-items:center;gap:4px;font:500 12px system-ui,sans-serif;color:var(--mute);cursor:pointer;white-space:nowrap}
+.bell input{width:15px;height:15px;margin:0}
 
 .rem>h2{background:color-mix(in srgb,var(--accent) 10%,var(--card))}
 .part{padding:8px 14px 10px}
@@ -86,7 +89,7 @@ form.login input[type=password]{width:100%;font-size:15px;padding:8px 10px}
 </form>
 <div id="app" hidden>
  <div class="grid" id="grid"></div>
- <p class="note" style="margin-top:14px">Check things off when you finish. Checked items stay crossed out until Sunday, then clear. Anything not checked carries over. Tests drop off once their date passes.</p>
+ <p class="note" style="margin-top:14px">Check things off when you finish. Checked items stay crossed out until Sunday, then clear. Anything not checked carries over. Tests drop off once their date passes. With Test alerts checked for a class, you get an email and a GitHub app alert around 3:30 pm the day before each test or quiz.</p>
 </div>
 </div>
 <script>
@@ -94,7 +97,7 @@ form.login input[type=password]{width:100%;font-size:15px;padding:8px 10px}
 // https://NAME.github.io/Homework-App/ shows the list in NAME/Homework. Nothing to edit.
 const OWNER=location.hostname.endsWith(".github.io")?location.hostname.split(".")[0]:"aquarius4310";
 const REPO=new URLSearchParams(location.search).get("repo")||OWNER+"/Homework", API="https://api.github.com";
-let ISSUE=null, CLASSES=[];
+let ISSUE=null, CLASSES=[], ALERTS_OFF=[];
 // finds the pinned "Homework" issue that holds the list
 async function issueNo(t){
  if(ISSUE)return ISSUE;
@@ -167,6 +170,8 @@ function parse(body){
  }
  const cm=(body||"").match(/<!-- classes: (.*?) -->/);
  if(cm)CLASSES=cm[1].split("|").map(x=>x.trim()).filter(Boolean);
+ const am=(body||"").match(/<!--\s*alerts-off:(.*?)-->/);
+ ALERTS_OFF=am?am[1].split("|").map(x=>x.trim()).filter(Boolean):[];
  return {out,meta};
 }
 
@@ -187,6 +192,18 @@ async function edit(fn){
 }
 function toggle(id,done){
  return edit(body=>body.split("\n").map(l=>l.includes(`<!--id:${id}-->`)?l.replace(/\[( |x|X)\]/,done?"[x]":"[ ]"):l).join("\n"));
+}
+// turns the day-before test alert on or off for one class. Saved in the issue as <!-- alerts-off: ... -->
+function setAlert(c,on){
+ return edit(body=>{
+  const m=body.match(/<!--\s*alerts-off:(.*?)-->/);
+  let off=m?m[1].split("|").map(x=>x.trim()).filter(Boolean):[];
+  off=off.filter(x=>x!==c);if(!on)off.push(c);
+  const line=`<!-- alerts-off: ${off.join("|")} -->`;
+  if(m)return body.replace(m[0],line);
+  const lines=body.split("\n");const i=lines.findIndex(l=>l.startsWith("<!-- classes:"));
+  lines.splice(i<0?1:i+1,0,line);return lines.join("\n");
+ });
 }
 function addItem(kind,c,name,date){
  const d=date?(()=>{const [y,m,dd]=date.split("-");return `${+m}/${+dd}/${y}`})():"";
@@ -224,7 +241,7 @@ function render(force){
  for(const c of classes){
   const hw=data.hw.filter(x=>x.c===c),ts=data.tests.filter(x=>x.c===c);
   const left=hw.filter(x=>!x.done).length+ts.filter(x=>!x.done).length;
-  html+=`<section class="card"><h2>${esc(c)} <span class="n">${left} left</span></h2><div class="part"><h3>Homework</h3>${listHTML(hw,"No homework.")}</div><div class="part"><h3 class="t">Tests and quizzes</h3>${listHTML(ts,"None coming up.")}</div><div class="addrow">${openForm===c?formHTML(c,false):`<button type="button" class="addbtn" data-open="${esc(c)}">+ Add</button>`}</div></section>`;
+  html+=`<section class="card"><h2>${esc(c)} <span class="right"><label class="bell" title="Get an email and GitHub alert the day before a test or quiz in this class"><input type="checkbox" data-alert="${esc(c)}" ${ALERTS_OFF.includes(c)?"":"checked"} ${busy?"disabled":""}> Test alerts</label><span class="n">${left} left</span></span></h2><div class="part"><h3>Homework</h3>${listHTML(hw,"No homework.")}</div><div class="part"><h3 class="t">Tests and quizzes</h3>${listHTML(ts,"None coming up.")}</div><div class="addrow">${openForm===c?formHTML(c,false):`<button type="button" class="addbtn" data-open="${esc(c)}">+ Add</button>`}</div></section>`;
  }
  $("grid").innerHTML=html;
 }
@@ -233,6 +250,13 @@ document.addEventListener("click",e=>{
  if(e.target.closest("[data-cancel]")){openForm=null;render(true)}
 });
 document.addEventListener("change",async e=>{
+ if(e.target.dataset&&e.target.dataset.alert!==undefined){
+  const c=e.target.dataset.alert,on=e.target.checked;
+  ALERTS_OFF=ALERTS_OFF.filter(x=>x!==c);if(!on)ALERTS_OFF.push(c);
+  busy=true;showMsg("");render();
+  try{await setAlert(c,on)}catch(err){if(err.message!=="auth"){ALERTS_OFF=on?[...ALERTS_OFF,c]:ALERTS_OFF.filter(x=>x!==c);showMsg("Could not save that alert setting. "+err.message)}}
+  busy=false;render();return;
+ }
  const cb=e.target;if(!cb.dataset||cb.dataset.id===undefined||!cb.dataset.id)return;
  const id=cb.dataset.id,done=cb.checked;
  const it=[...data.hw,...data.tests,...data.reminders].find(x=>x.id===id);if(it)it.done=done;
