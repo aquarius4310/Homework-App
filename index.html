@@ -226,7 +226,7 @@ function itemHTML(x){
  const name=(x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>`:esc(x.name))+(x.mine?`<span class="tag">yours</span>`:"")+(!x.id?`<span class="tag">saving</span>`:"");
  const cls=x.late&&!x.done?"late":(!x.done&&soon(x.when)?"soon":"");
  const when=x.when?`<span class="when ${cls}">${esc(x.when)}${x.late&&!x.done?", late":""}</span>`:`<span></span>`;
- return `<li class="${x.done?"done":""}${!x.id?" saving":""}"><input type="checkbox" data-id="${esc(x.id||"")}" ${x.done?"checked":""} ${!x.id||busy?"disabled":""} aria-label="Done: ${esc(x.name)}"><div class="name">${name}${(x.lines||[]).map(l=>`<div class="detail">${esc(l)}</div>`).join("")}</div>${when}</li>`;
+ return `<li class="${x.done?"done":""}${!x.id?" saving":""}"><input type="checkbox" data-id="${esc(x.id||"")}" ${x.done?"checked":""} ${!x.id||busy?"disabled":""} aria-label="Done: ${esc(x.name)}"><div class="name">${name}${x.done?"":(x.lines||[]).map(l=>`<div class="detail">${esc(l)}</div>`).join("")}</div>${when}</li>`;
 }
 function listHTML(list,emptyText){return list.length?`<ul>${list.map(itemHTML).join("")}</ul>`:`<p class="none">${emptyText}</p>`}
 function formHTML(key,isRem){
