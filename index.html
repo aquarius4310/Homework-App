@@ -28,6 +28,17 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .bell input{width:15px;height:15px;margin:0}
 
 .rem>h2{background:color-mix(in srgb,var(--accent) 10%,var(--card))}
+.rem{grid-column:1/-1;border:2px solid var(--accent)}
+.rem>h2{font-size:21px;padding:12px 16px}
+.rem>h2 .n{font-size:14px}
+.rem .part{padding:12px 16px 14px}
+.rem ul{gap:10px}
+.rem li{grid-template-columns:28px 1fr auto;gap:8px}
+.rem li input[type=checkbox]{width:20px;height:20px}
+.rem .name{font-size:19px;font-weight:600}
+.rem .detail{font-size:15px;font-weight:400}
+.rem .when{font-size:16px;max-width:none}
+.rem .none{font-size:17px}
 .part{padding:8px 14px 10px}
 .part+.part{border-top:1px dashed var(--line)}
 h3{font-size:11px;margin:0 0 4px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
