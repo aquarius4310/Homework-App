@@ -23,6 +23,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
 .card>h2{font-size:15px;margin:0;padding:10px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
 .card>h2 .n{font:500 12px system-ui,sans-serif;color:var(--mute)}
+.card>h2 .time{font:500 12.5px system-ui,sans-serif;color:var(--mute);margin-left:6px;font-variant-numeric:tabular-nums}
 .card>h2 .right{display:flex;align-items:center;gap:10px}
 .bell{display:flex;align-items:center;gap:4px;font:500 12px system-ui,sans-serif;color:var(--mute);cursor:pointer;white-space:nowrap}
 .bell input{width:15px;height:15px;margin:0}
@@ -109,6 +110,8 @@ form.login input[type=password]{width:100%;font-size:15px;padding:8px 10px}
 const OWNER=location.hostname.endsWith(".github.io")?location.hostname.split(".")[0]:"aquarius4310";
 const REPO=new URLSearchParams(location.search).get("repo")||OWNER+"/Homework", API="https://api.github.com";
 let ISSUE=null, CLASSES=[], ALERTS_OFF=[];
+// Stu's class times. Classes show in this order. Only shows on his own page.
+const TIMES=OWNER==="aquarius4310"?{"AP Business":"7:30-8:20","Mandarin IV":"8:20-9:15","AP Calc AB":"9:20-10:10","AP Human Geo":"10:15-11:05","APUSH":"11:10-12:00","AP Lit":"12:05-12:55","Honors Physics":"1:55-2:45"}:{};
 // finds the pinned "Homework" issue that holds the list
 async function issueNo(t){
  if(ISSUE)return ISSUE;
@@ -247,12 +250,13 @@ function render(force){
  if(openForm&&!force&&document.querySelector("form.add"))return;
  const classes=[...CLASSES];
  for(const k of ["hw","tests"])for(const x of data[k])if(x.c&&!classes.includes(x.c))classes.push(x.c);
+ const order=Object.keys(TIMES);classes.sort((a,b)=>(order.includes(a)?order.indexOf(a):99)-(order.includes(b)?order.indexOf(b):99));
  const rem=data.reminders;
  let html=`<section class="card rem"><h2>Reminders <span class="n">${rem.filter(x=>!x.done).length} left</span></h2><div class="part">${listHTML(rem,"No reminders.")}</div><div class="addrow">${openForm==="__rem"?formHTML("__rem",true):`<button type="button" class="addbtn" data-open="__rem">+ Add reminder</button>`}</div></section>`;
  for(const c of classes){
   const hw=data.hw.filter(x=>x.c===c),ts=data.tests.filter(x=>x.c===c);
   const left=hw.filter(x=>!x.done).length+ts.filter(x=>!x.done).length;
-  html+=`<section class="card"><h2>${esc(c)} <span class="right"><label class="bell" title="Get an email and GitHub alert the day before a test or quiz in this class"><input type="checkbox" data-alert="${esc(c)}" ${ALERTS_OFF.includes(c)?"":"checked"} ${busy?"disabled":""}> Test alerts</label><span class="n">${left} left</span></span></h2><div class="part"><h3>Homework</h3>${listHTML(hw,"No homework.")}</div><div class="part"><h3 class="t">Tests and quizzes</h3>${listHTML(ts,"None coming up.")}</div><div class="addrow">${openForm===c?formHTML(c,false):`<button type="button" class="addbtn" data-open="${esc(c)}">+ Add</button>`}</div></section>`;
+  html+=`<section class="card"><h2><span>${esc(c)}${TIMES[c]?`<span class="time">${TIMES[c]}</span>`:""}</span> <span class="right"><label class="bell" title="Get an email and GitHub alert the day before a test or quiz in this class"><input type="checkbox" data-alert="${esc(c)}" ${ALERTS_OFF.includes(c)?"":"checked"} ${busy?"disabled":""}> Test alerts</label><span class="n">${left} left</span></span></h2><div class="part"><h3>Homework</h3>${listHTML(hw,"No homework.")}</div><div class="part"><h3 class="t">Tests and quizzes</h3>${listHTML(ts,"None coming up.")}</div><div class="addrow">${openForm===c?formHTML(c,false):`<button type="button" class="addbtn" data-open="${esc(c)}">+ Add</button>`}</div></section>`;
  }
  $("grid").innerHTML=html;
 }
